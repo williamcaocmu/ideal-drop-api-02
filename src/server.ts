@@ -1,6 +1,7 @@
 import express from 'express'
 import cors from 'cors'
 import ideasRouter from './features/ideas/ideas.route.ts'
+import authRouter from './features/auth/auth.route.ts'
 
 const app = express()
 
@@ -13,6 +14,7 @@ app.get('/health', (req, res) => {
 })
 
 app.use('/api/ideas', ideasRouter)
+app.use('/api/auth', authRouter)
 
 export { app }
 

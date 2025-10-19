@@ -25,3 +25,15 @@ model Idea {
 
   @@map("ideas")
 }
+
+model User {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now()) @map("created_by")
+  updatedAt DateTime @updatedAt @map("updated_by")
+
+  name     String
+  email    String @unique
+  password String
+
+  @@map("users")
+}
