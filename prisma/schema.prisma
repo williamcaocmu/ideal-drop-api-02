@@ -23,6 +23,9 @@ model Idea {
   summary     String
   tags        String[]
 
+  authorId String? @map("author_id")
+  author   User?   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
   @@map("ideas")
 }
 
@@ -35,5 +38,10 @@ model User {
   email    String @unique
   password String
 
+  ideas Idea[]
+
   @@map("users")
 }
+
+// idea - user : 1 - 1 (one idea belongs to one user)
+// user - idea: 1 - N (one user can have many ideas)

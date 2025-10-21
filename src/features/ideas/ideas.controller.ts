@@ -1,12 +1,31 @@
 import { type Request, type Response } from 'express'
 import prisma from '../../lib/db.ts'
-import { type Prisma } from '@prisma/client'
+import { type Prisma, type User } from '@prisma/client'
+import {
+  createIdea,
+  deleteIdeaById,
+  getIdeaById,
+  updateIdeaById,
+} from './ideas.service.ts'
 
 export const getIdeasController = async (req: Request, res: Response) => {
   try {
     const ideas = await prisma.idea.findMany({
       orderBy: {
         createdAt: 'desc',
+      },
+      select: {
+        id: true,
+        title: true,
+        summary: true,
+        tags: true,
+        createdAt: true,
+        author: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
       },
     })
 
@@ -29,9 +48,12 @@ export const createIdeaController = async (
   try {
     const { title, description, tags, summary } = req.body
 
-    const newIdea = await prisma.idea.create({
-      data: { title, description, tags, summary },
-    })
+    const user = (req as Request & { user: User }).user
+
+    const newIdea = await createIdea(
+      { title, description, tags, summary },
+      user.id
+    )
 
     res.status(201).json({
       success: true,
@@ -52,9 +74,7 @@ export const getIdeaDetailsController = async (
   try {
     const { id } = req.params
 
-    const idea = await prisma.idea.findUnique({
-      where: { id },
-    })
+    const idea = await getIdeaById(id)
 
     if (!idea) {
       return res.status(404).json({
@@ -83,9 +103,7 @@ export const updateIdeaController = async (
     const { id } = req.params
     const { title, description, tags, summary } = req.body
 
-    const idea = await prisma.idea.findUnique({
-      where: { id },
-    })
+    const idea = await getIdeaById(id)
 
     if (!idea) {
       return res.status(404).json({
@@ -94,9 +112,11 @@ export const updateIdeaController = async (
       })
     }
 
-    const updatedIdea = await prisma.idea.update({
-      where: { id },
-      data: { title, description, tags, summary },
+    const updatedIdea = await updateIdeaById(id, {
+      title,
+      description,
+      tags,
+      summary,
     })
 
     res.status(200).json({
@@ -117,10 +137,9 @@ export const deleteIdeaController = async (
 ) => {
   try {
     const { id } = req.params
+    const user = (req as unknown as Request & { user: User }).user
 
-    const idea = await prisma.idea.findUnique({
-      where: { id },
-    })
+    const idea = await getIdeaById(id)
 
     if (!idea) {
       return res.status(404).json({
@@ -129,9 +148,15 @@ export const deleteIdeaController = async (
       })
     }
 
-    await prisma.idea.delete({
-      where: { id },
-    })
+    // // Authorization: resource
+    if (idea.authorId !== user.id) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to delete this idea',
+      })
+    }
+
+    await deleteIdeaById(id)
 
     res.status(200).json({
       success: true,
